@@ -199,6 +199,7 @@ data/
   migrations/011_print_slot_swaps.sql
   migrations/012_spool_archived.sql
   migrations/013_bambu_pla_empty_spool_profile.sql  One-shot: Bambu Lab PLA Basic/Matte → Plastic Spool w/Cardboard w/Clip
+  migrations/014_bambu_pla_basic_empty_spool_profile.sql  One-shot: Bambu Lab material PLA (PLA Basic) → same cardboard-clip profile
   seed_empty_spool_weights.json
   labels/                   Uploaded filament label PNGs (server volume; gitignored)
 Dockerfile                Multi-stage: npm build → Python Alpine
