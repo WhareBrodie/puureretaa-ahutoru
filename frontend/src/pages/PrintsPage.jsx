@@ -28,7 +28,10 @@ export default function PrintsPage() {
   useEffect(load, [reviewOnly]);
 
   const handleDelete = async (print) => {
-    if (!window.confirm(`Delete "${print.title}"? Filament deducted for this print will be restored to linked spools.`)) {
+    const cloudHint = print.bambu_task_id
+      ? ' This cloud print will be blocked from re-import.'
+      : '';
+    if (!window.confirm(`Delete "${print.title}"? Filament deducted for this print will be restored to linked spools.${cloudHint}`)) {
       return;
     }
     try {

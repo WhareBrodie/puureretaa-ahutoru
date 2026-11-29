@@ -56,7 +56,7 @@ Print completion is imported primarily by **cloud task polling** (`SYNC_CLOUD_IN
 
 Sync baseline lives in `cloud_sync_baseline` (timestamp). Poll fetches the **50 most recent** cloud tasks each cycle (no broken timestamp cursor), merging the device-filtered list with account history for this printer serial — Bambu’s `deviceId` query sometimes omits jobs (e.g. a Benchy) that still carry the serial on the task payload. `GET /api/settings/cloud-tasks` shows device-filtered vs account-only for debugging.
 
-**Prints → Delete** removes a print and restores any filament that print deducted back to linked spools.
+**Prints → Delete** removes a print and restores any filament that print deducted back to linked spools. If the print has a `bambu_task_id` (cloud/MQTT/FTPS import), that task ID is added to `bambu_ignored_tasks` so the next sync poll cannot bring it back — use Delete when a cloud print should not count against your inventory (e.g. someone else’s filament).
 
 Auto-import deducts filament **per mapped AMS slot**, even when other slots on the same print still need review. Cloud task history often **omits** `ams_mapping` / has empty `amsDetailMapping`. Slicer filament ids are **not** AMS trays — we never invent slot 1 from filament id `1`.
 

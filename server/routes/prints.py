@@ -7,6 +7,7 @@ from typing import Any
 
 from db import connect, ceil_usage_g, row_to_dict, rows_to_dicts, scaled_deduction_g
 from bambu.print_processor import deduct_print_usage, refresh_cloud_print_usage_links
+from bambu.task_guard import ignore_bambu_task
 
 
 def _print_query(where: str = "", params: tuple[Any, ...] = ()) -> str:
@@ -387,9 +388,19 @@ def delete_print(print_id: int, restore_weight: bool = True) -> dict[str, Any]:
                 )
                 restored_g += grams
 
+        # Cloud/MQTT/FTPS sync will re-import any unfinished task still in Bambu
+        # history — permanently block this task id so Delete sticks.
+        bambu_task_id = job["bambu_task_id"]
+        if bambu_task_id:
+            ignore_bambu_task(conn, bambu_task_id, "deleted_print")
+
         conn.execute("DELETE FROM print_jobs WHERE id = ?", (print_id,))
 
-    return {"ok": True, "restored_g": round(restored_g, 2)}
+    return {
+        "ok": True,
+        "restored_g": round(restored_g, 2),
+        "ignored_bambu_task_id": str(bambu_task_id) if bambu_task_id else None,
+    }
 
 
 def apply_missing_deductions(print_id: int) -> dict[str, Any]:
