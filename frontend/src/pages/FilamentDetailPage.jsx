@@ -159,7 +159,7 @@ export default function FilamentDetailPage() {
           <div className="filament-hero-stats">
             <div>
               <div className="stat-label">Active spools</div>
-              <div className="stat-value">{matchingSpools.length}</div>
+              <div className="stat-value">{activeSpools.length}</div>
             </div>
             {sample?.color_hex && (
               <div className="color-chip">
