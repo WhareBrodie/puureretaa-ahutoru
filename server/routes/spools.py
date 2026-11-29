@@ -209,7 +209,7 @@ def create_spool(data: dict[str, Any]) -> dict[str, Any]:
 def update_spool(spool_id: int, data: dict[str, Any]) -> dict[str, Any]:
     with connect() as conn:
         existing = conn.execute(
-            "SELECT brand, empty_spool_weight_g, empty_spool_weight_id FROM spools WHERE id = ?",
+            "SELECT brand, remaining_g, empty_spool_weight_g, empty_spool_weight_id FROM spools WHERE id = ?",
             (spool_id,),
         ).fetchone()
         if not existing:
@@ -253,6 +253,18 @@ def update_spool(spool_id: int, data: dict[str, Any]) -> dict[str, Any]:
         }
         if "archived" in payload:
             fields["archived"] = 1 if payload.get("archived") else 0
+        # Manual remaining edits also anchor the estimate (same as scale weigh-in).
+        if "remaining_g" in payload and payload.get("remaining_g") is not None:
+            try:
+                new_remaining = float(payload["remaining_g"])
+            except (TypeError, ValueError):
+                new_remaining = None
+            old_remaining = existing["remaining_g"]
+            if new_remaining is not None and (
+                old_remaining is None or abs(float(old_remaining) - new_remaining) > 1e-9
+            ):
+                fields["last_weighed_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                payload["last_weighed_at"] = fields["last_weighed_at"]
         assignments = []
         values: list[Any] = []
         for key, value in fields.items():
