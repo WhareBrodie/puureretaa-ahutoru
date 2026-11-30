@@ -110,6 +110,30 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {data.weigh_alerts?.length > 0 && (
+        <div className="card" style={{ marginTop: '1rem' }}>
+          <h2>Needs weigh-in</h2>
+          <p className="muted">
+            Used spools whose remaining weight has not been scale-anchored recently
+            (estimates from print deductions drift over time).
+          </p>
+          <ul>
+            {data.weigh_alerts.map((alert) => (
+              <li key={alert.spool_id}>
+                <Link to={`/spools/${alert.spool_id}`}>
+                  {alert.brand} {alert.material} {alert.color_name || ''}
+                </Link>
+                {' — '}
+                {formatWeight(alert.remaining_g)} left
+                {alert.days_since_weighed == null
+                  ? ' · never weighed'
+                  : ` · weighed ${alert.days_since_weighed}d ago`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {data.pending_reviews > 0 && (
         <div className="card" style={{ marginTop: '1rem' }}>
           <h2>Action needed</h2>

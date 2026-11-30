@@ -102,10 +102,12 @@ class PureretaHandler(SimpleHTTPRequestHandler):
                     {
                         "low_stock": dashboard.get_low_stock_alerts(),
                         "drying": dashboard.get_drying_alerts(),
+                        "weigh": dashboard.get_weigh_alerts(),
                         "reorder": dashboard.get_reorder_suggestions(),
                         "bambu_cloud": dashboard.get_bambu_cloud_alerts(),
                     },
                 )
+                return
             if parts == ["api", "settings"]:
                 self.end_json(200, settings.get_settings())
                 return

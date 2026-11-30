@@ -109,9 +109,14 @@ def get_low_stock_alerts() -> list[dict[str, Any]]:
     return alerts
 
 
-def get_drying_alerts(days_threshold: int = 30) -> list[dict[str, Any]]:
+def get_drying_alerts(days_threshold: int | None = None) -> list[dict[str, Any]]:
+    if days_threshold is None:
+        with connect() as conn:
+            days_threshold = int(get_setting(conn, "drying_alert_days", "30") or 30)
     alerts = []
     for spool in list_spools():
+        if spool.get("archived"):
+            continue
         days = _days_since(spool.get("last_dried_at"))
         if days is None or days >= days_threshold:
             alerts.append(
@@ -124,6 +129,47 @@ def get_drying_alerts(days_threshold: int = 30) -> list[dict[str, Any]]:
                     "days_since_dried": days,
                 }
             )
+    return alerts
+
+
+def get_weigh_alerts(days_threshold: int | None = None) -> list[dict[str, Any]]:
+    """Used spools (remaining < initial) not scale-anchored within the threshold."""
+    if days_threshold is None:
+        with connect() as conn:
+            days_threshold = int(get_setting(conn, "weigh_alert_days", "30") or 30)
+    alerts = []
+    for spool in list_spools():
+        if spool.get("archived"):
+            continue
+        remaining = float(spool.get("remaining_g") or 0)
+        initial = float(spool.get("initial_weight_g") or 0)
+        if initial <= 0 or remaining >= initial:
+            continue
+        days = _days_since(spool.get("last_weighed_at"))
+        if days is not None and days < days_threshold:
+            continue
+        alerts.append(
+            {
+                "type": "needs_weigh",
+                "spool_id": spool["id"],
+                "brand": spool["brand"],
+                "material": spool["material"],
+                "color_name": spool.get("color_name"),
+                "color_hex": spool.get("color_hex"),
+                "remaining_g": remaining,
+                "initial_weight_g": initial,
+                "last_weighed_at": spool.get("last_weighed_at"),
+                "days_since_weighed": days,
+            }
+        )
+    alerts.sort(
+        key=lambda a: (
+            -(a["days_since_weighed"] if a["days_since_weighed"] is not None else 10**9),
+            a["brand"],
+            a["material"],
+            a.get("color_name") or "",
+        )
+    )
     return alerts
 
 
@@ -196,6 +242,7 @@ def get_dashboard() -> dict[str, Any]:
         "pending_reviews": len(pending),
         "low_stock_alerts": get_low_stock_alerts(),
         "drying_alerts": get_drying_alerts()[:10],
+        "weigh_alerts": get_weigh_alerts()[:20],
         "bambu_cloud_alerts": get_bambu_cloud_alerts(),
         "live_printer": live.get("printer"),
         "live_ams": live.get("ams"),

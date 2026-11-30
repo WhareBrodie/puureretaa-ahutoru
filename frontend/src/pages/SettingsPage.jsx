@@ -135,6 +135,7 @@ export default function SettingsPage() {
       const updated = await api.settings.update({
         default_low_stock_threshold_g: Number(settings.default_low_stock_threshold_g),
         drying_alert_days: Number(settings.drying_alert_days),
+        weigh_alert_days: Number(settings.weigh_alert_days),
         material_low_stock_thresholds: settings.material_low_stock_thresholds,
         printer: settings.printer,
       });
@@ -292,7 +293,19 @@ export default function SettingsPage() {
                 onChange={(e) => setSettings({ ...settings, drying_alert_days: e.target.value })}
               />
             </label>
+            <label>
+              Weigh-in alert after (days)
+              <input
+                type="number"
+                value={settings.weigh_alert_days}
+                onChange={(e) => setSettings({ ...settings, weigh_alert_days: e.target.value })}
+              />
+            </label>
           </div>
+          <p className="muted">
+            Weigh-in alerts list used spools (remaining &lt; initial) that have not been scale-anchored
+            within this many days — sealed unused spools are skipped.
+          </p>
           <button onClick={saveSettings}>Save alerts</button>
         </div>
       )}

@@ -71,6 +71,7 @@ def get_settings() -> dict[str, Any]:
                 get_setting(conn, "material_low_stock_thresholds", "{}") or "{}"
             ),
             "drying_alert_days": int(get_setting(conn, "drying_alert_days", "30") or 30),
+            "weigh_alert_days": int(get_setting(conn, "weigh_alert_days", "30") or 30),
             "printer": row_to_dict(printer) if printer else None,
             "bambu_cloud_configured": _cloud_credentials_configured(),
             "bambu_cloud_token_source": cloud_token_source(),
@@ -123,6 +124,8 @@ def update_settings(data: dict[str, Any]) -> dict[str, Any]:
             set_setting(conn, "material_low_stock_thresholds", json.dumps(data["material_low_stock_thresholds"]))
         if "drying_alert_days" in data:
             set_setting(conn, "drying_alert_days", str(data["drying_alert_days"]))
+        if "weigh_alert_days" in data:
+            set_setting(conn, "weigh_alert_days", str(data["weigh_alert_days"]))
 
         if "bambu_cloud_access_token" in data:
             token = (data.get("bambu_cloud_access_token") or "").strip()
