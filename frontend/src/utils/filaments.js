@@ -71,8 +71,41 @@ export function materialsCompatible(usageMaterial, spoolMaterial) {
   return false;
 }
 
-/** Alphabetical by brand → material → colour; heavier spools first within the same filament. */
-export function compareSpoolsForSelect(a, b) {
+/** Map spool id → AMS slot number from /api/ams/slots (or live.slots). */
+export function amsSpoolSlotMap(slots) {
+  const map = new Map();
+  for (const slot of slots || []) {
+    const spoolId = slot.spool_id ?? slot.mapped_spool_id;
+    if (spoolId == null) continue;
+    map.set(Number(spoolId), Number(slot.slot));
+  }
+  return map;
+}
+
+/**
+ * Alphabetical by brand → material → colour; heavier spools first within the same filament.
+ * Optional AMS ranking for review dropdowns: preferred slot → other AMS-mapped → rest.
+ */
+export function compareSpoolsForSelect(a, b, { preferredSlot = null, amsBySpoolId = null } = {}) {
+  if (amsBySpoolId instanceof Map && amsBySpoolId.size > 0) {
+    const slotA = amsBySpoolId.get(Number(a.id));
+    const slotB = amsBySpoolId.get(Number(b.id));
+    const preferred = preferredSlot != null && preferredSlot !== ''
+      ? Number(preferredSlot)
+      : null;
+
+    if (preferred != null && !Number.isNaN(preferred)) {
+      const aPref = slotA === preferred;
+      const bPref = slotB === preferred;
+      if (aPref !== bPref) return aPref ? -1 : 1;
+    }
+
+    const aMapped = slotA != null;
+    const bMapped = slotB != null;
+    if (aMapped !== bMapped) return aMapped ? -1 : 1;
+    if (aMapped && bMapped && slotA !== slotB) return slotA - slotB;
+  }
+
   for (const field of ['brand', 'material', 'color_name']) {
     const cmp = (a[field] || '').localeCompare(b[field] || '', undefined, { sensitivity: 'base' });
     if (cmp !== 0) return cmp;
@@ -83,9 +116,10 @@ export function compareSpoolsForSelect(a, b) {
   return (a.id ?? 0) - (b.id ?? 0);
 }
 
-export function formatSpoolSelectLabel(spool) {
+export function formatSpoolSelectLabel(spool, { amsSlot = null } = {}) {
   const name = [spool.brand, spool.material, spool.color_name].filter(Boolean).join(' ');
-  return `${name} (${Math.round(spool.remaining_g ?? 0)}g)`;
+  const ams = amsSlot != null ? ` · AMS ${amsSlot}` : '';
+  return `${name} (${Math.round(spool.remaining_g ?? 0)}g${ams})`;
 }
 
 export function groupSpoolsIntoFilaments(spools, { includeArchived = false } = {}) {

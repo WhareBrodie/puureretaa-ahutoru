@@ -11,16 +11,18 @@ export default function PrintsPage() {
   const reviewOnly = searchParams.get('review') === '1';
   const [prints, setPrints] = useState([]);
   const [spools, setSpools] = useState([]);
+  const [amsSlots, setAmsSlots] = useState([]);
   const [showManual, setShowManual] = useState(false);
   const [reviewPrint, setReviewPrint] = useState(null);
   const [editPrint, setEditPrint] = useState(null);
   const [error, setError] = useState('');
 
   const load = () => {
-    Promise.all([api.prints.list(reviewOnly), api.spools.list()])
-      .then(([printData, spoolData]) => {
+    Promise.all([api.prints.list(reviewOnly), api.spools.list(), api.ams.slots()])
+      .then(([printData, spoolData, amsData]) => {
         setPrints(printData.prints || []);
         setSpools(spoolData.spools || []);
+        setAmsSlots(Array.isArray(amsData) ? amsData : (amsData.slots || []));
       })
       .catch((err) => setError(err.message));
   };
@@ -158,6 +160,7 @@ export default function PrintsPage() {
         <ReviewPrintModal
           printJob={reviewPrint}
           spools={spools}
+          amsSlots={amsSlots}
           onClose={() => setReviewPrint(null)}
           onSaved={() => {
             setReviewPrint(null);

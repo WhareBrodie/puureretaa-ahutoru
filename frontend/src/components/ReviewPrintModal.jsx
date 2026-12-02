@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { api } from '../api';
 import {
+  amsSpoolSlotMap,
   compareSpoolsForSelect,
   formatSpoolSelectLabel,
   formatUsageG,
@@ -8,7 +9,7 @@ import {
   spoolsForSelect,
 } from '../utils/filaments';
 
-function spoolsForUsage(spools, usageMaterial, selectedSpoolId) {
+function spoolsForUsage(spools, usageMaterial, selectedSpoolId, { amsSlot = null, amsBySpoolId = null } = {}) {
   const available = spoolsForSelect(spools, selectedSpoolId);
   const matched = available.filter(
     (spool) =>
@@ -17,7 +18,9 @@ function spoolsForUsage(spools, usageMaterial, selectedSpoolId) {
   );
   // Never leave the dropdown empty — naming mismatches should still allow manual pick.
   const list = matched.length > 0 ? matched : available;
-  return list.slice().sort(compareSpoolsForSelect);
+  return list.slice().sort((a, b) =>
+    compareSpoolsForSelect(a, b, { preferredSlot: amsSlot, amsBySpoolId }),
+  );
 }
 
 function buildInitialAssignments(usages) {
@@ -50,17 +53,24 @@ function groupAssignments(assignments) {
   return groups;
 }
 
-export default function ReviewPrintModal({ printJob, spools, onClose, onSaved }) {
+export default function ReviewPrintModal({ printJob, spools, amsSlots = [], onClose, onSaved }) {
   const weightedUsages = useMemo(
     () => (printJob.usages || []).filter((usage) => usage.used_g > 0 || usage.split_group),
     [printJob.usages],
   );
+  const amsBySpoolId = useMemo(() => amsSpoolSlotMap(amsSlots), [amsSlots]);
   const [assignments, setAssignments] = useState(() => buildInitialAssignments(weightedUsages));
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
 
   const groups = groupAssignments(assignments);
   const hasSplit = assignments.some((item) => item.split_group);
+
+  const spoolOptions = (material, selectedSpoolId, amsSlot) =>
+    spoolsForUsage(spools, material, selectedSpoolId, { amsSlot, amsBySpoolId });
+
+  const spoolLabel = (spool) =>
+    formatSpoolSelectLabel(spool, { amsSlot: amsBySpoolId.get(Number(spool.id)) ?? null });
 
   const updateAssignment = (usageId, patch) => {
     setAssignments((prev) =>
@@ -164,9 +174,9 @@ export default function ReviewPrintModal({ printJob, spools, onClose, onSaved })
                           required={Number(item.used_g) > 0}
                         >
                           <option value="">Choose spool</option>
-                          {spoolsForUsage(spools, item.material, item.spool_id).map((spool) => (
+                          {spoolOptions(item.material, item.spool_id, item.ams_slot).map((spool) => (
                             <option key={spool.id} value={spool.id}>
-                              {formatSpoolSelectLabel(spool)}
+                              {spoolLabel(spool)}
                             </option>
                           ))}
                         </select>
@@ -192,9 +202,9 @@ export default function ReviewPrintModal({ printJob, spools, onClose, onSaved })
                   onChange={(e) => updateAssignment(item.usage_id, { spool_id: e.target.value })}
                 >
                   <option value="">Choose spool</option>
-                  {spoolsForUsage(spools, usage.material, item.spool_id).map((spool) => (
+                  {spoolOptions(usage.material, item.spool_id, usage.ams_slot).map((spool) => (
                     <option key={spool.id} value={spool.id}>
-                      {formatSpoolSelectLabel(spool)}
+                      {spoolLabel(spool)}
                     </option>
                   ))}
                 </select>
